@@ -4,13 +4,36 @@ API REST del proyecto, construida con **NestJS 12 + TypeScript (ESM)**, **Prisma
 
 ## Estado del backend
 
-- Modelos del schema de Prisma: `User`, `Category`, `Map`, `Location`, `LocationRequest`, `Event`, `Comment`, `Reaction` y `Complaint`.
+- Modelos del schema de Prisma: `User`, `Session`, `Category`, `Map`, `Location`, `LocationRequest`, `Event`, `Comment`, `Reaction` y `Complaint`.
 - CRUD REST completo para los 9 modelos: `users`, `categories`, `maps`, `locations`, `locations-request`, `events`, `comments`, `reactions` y `complaints`.
 - Cada recurso expone `POST /recurso`, `GET /recurso`, `GET /recurso/:id`, `PATCH /recurso/:id` y `DELETE /recurso/:id`. Los IDs son UUID. Los listados (`GET /recurso`) son paginados; ver [Paginación](#paginación).
 - Cada módulo sigue la misma estructura: controlador, servicio con `PrismaService`, esquemas Zod de creación/actualización con sus tipos inferidos, entidad y pruebas unitarias.
 - La validación de las peticiones usa `StandardSchemaValidationPipe` de forma global con `@Body({ schema })` en los controladores; Swagger genera los esquemas a partir de Zod (`src/swagger.ts` documenta los `Date` como `date-time`).
 - `PrismaService` está registrado como proveedor global (`src/prisma`) y usa `@prisma/adapter-pg`. Las migraciones están en `prisma/migrations`.
-- Pendiente: autenticación/autorización y pruebas e2e de los endpoints.
+- Autenticación con LDAP de la UCI y sesiones JWT revocables; ver [Autenticación](#autenticación).
+- Pendiente: autorización por roles y pruebas e2e de los endpoints.
+
+## Autenticación
+
+`POST /auth/login` valida las credenciales contra el LDAP de la UCI, guarda o actualiza el usuario (`name`, `email`, `lapel`) en la tabla `users` y abre una sesión. Responde con `{ accessToken, tokenType: "Bearer", expiresIn, user }`.
+
+```json
+{ "username": "pepe", "password": "contraseña-uci" }
+```
+
+`POST /auth/logout` necesita el header `Authorization: Bearer <accessToken>` y revoca la sesión asociada al token, por lo que deja de ser válido inmediatamente.
+
+Las sesiones se guardan en la tabla `sessions` (id = `jti` del JWT, usuario, expiración y fecha de revocación). `JwtAuthGuard` verifica la firma, `exp`, `iss` y `aud`, comprueba que la sesión siga activa y que el usuario no esté suspendido.
+
+Errores de `POST /auth/login`:
+
+| Código | Cuándo ocurre | Significado |
+| --- | --- | --- |
+| `401 Unauthorized` | LDAP rechaza el bind con código 49 | Credenciales incorrectas. |
+| `403 Forbidden` | El usuario autenticado está suspendido | No se abre sesión; incluye el motivo. |
+| `503 Service Unavailable` | LDAP no responde/expira, falta configuración LDAP o no se pudo obtener el perfil | El servicio de autenticación no está disponible; las credenciales no se pudieron verificar. |
+
+Variables de entorno (ver `.env.example`): `LDAP_URL`, `LDAP_BASE_DN`, `LDAP_DOMAIN`, `LDAP_ATTR_USERNAME`, `LDAP_ATTR_NAME`, `LDAP_ATTR_EMAIL`, `LDAP_ATTR_LAPEL`, `LDAP_EMAIL_DOMAIN`, `JWT_SECRET` (mínimo 32 caracteres), `JWT_EXPIRES_IN`, `JWT_ISSUER` y `JWT_AUDIENCE`.
 
 ## Paginación
 
