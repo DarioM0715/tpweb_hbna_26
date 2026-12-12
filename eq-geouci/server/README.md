@@ -115,12 +115,11 @@ Todos los `GET /recurso` aceptan estos parámetros de query, validados con `pagi
 npm run build          # compilar a dist/
 npm run start          # arrancar sin watch
 npm run start:prod     # arrancar la versión compilada
-npm test               # pruebas unitarias (Vitest)
-npm run test:e2e       # pruebas e2e (requieren la base de datos configurada)
-npm run test:cov       # cobertura
 npm run lint           # lint con oxlint
 npm run create:manager # crea o promueve un administrador (rol manager)
 ```
+
+Las pruebas se detallan en [Pruebas](#pruebas).
 
 #### Crear un administrador
 
@@ -137,3 +136,39 @@ npm run create:manager -- --email admin@uci.cu --password "secreto-123" --name "
 ```
 
 Si el correo ya existe, el usuario se promueve a `manager` y se actualiza su contraseña. Requiere `DATABASE_URL` configurada y compila el proyecto antes de crear el usuario.
+
+## Pruebas
+
+| Ámbito | Comando | Qué ejecuta | Requisitos |
+| --- | --- | --- | --- |
+| Backend (`eq-geouci/server`) | `npm test` | Suite unitaria y de integración (Vitest, archivos `*.spec.ts`) | Ninguno |
+| Backend (`eq-geouci/server`) | `npm run test:watch` | La misma suite en modo watch | Ninguno |
+| Backend (`eq-geouci/server`) | `npm run test:cov` | Suite con reporte de cobertura | Ninguno |
+| Backend (`eq-geouci/server`) | `npm run test:e2e` | Pruebas end-to-end (`*.e2e-spec.ts`) | `DATABASE_URL` y migraciones aplicadas |
+| Backend (`eq-geouci/server`) | `npm run test:debug` | Suite en modo depuración (`--inspect-brk`) | Ninguno |
+| Backend (`eq-geouci/server`) | `npm test -- src/events/events.service.spec.ts` | Un único archivo de pruebas | Ninguno |
+| Backend (`eq-geouci/server`) | `npm run lint` | Lint con oxlint (type-aware) | Ninguno |
+| Backend (`eq-geouci/server`) | `npm run build` | Compilación de Nest/TypeScript | Ninguno |
+| Frontend (`eq-geouci`) | `npm test` | Pruebas de validación del cliente (`node --test tests/*.test.mjs`) | Ninguno |
+| Frontend (`eq-geouci`) | `node --test tests/validation.test.mjs` | Un único archivo de pruebas | Ninguno |
+| Frontend (`eq-geouci`) | `npm run build` | Type-check y build de Vite | Ninguno |
+
+Para ejecutar todo desde la raíz del repositorio:
+
+```bash
+# Backend
+cd eq-geouci/server
+npm test
+npm run test:e2e
+npm run lint
+npm run build
+```
+
+```bash
+# Frontend (en otra terminal, desde la raíz del repositorio)
+cd eq-geouci
+npm test
+npm run build
+```
+
+> `npm run test:e2e` necesita una instancia de PostgreSQL accesible mediante `DATABASE_URL` y con las migraciones aplicadas. El resto de pruebas no requiere base de datos.
