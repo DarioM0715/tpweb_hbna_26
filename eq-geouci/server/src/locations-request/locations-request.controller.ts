@@ -4,6 +4,8 @@ import { createLocationsRequestSchema, type CreateLocationsRequestDto } from './
 import { updateLocationsRequestSchema, type UpdateLocationsRequestDto } from './dto/update-locations-request.dto.js';
 import { paginationQuerySchema, type PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import type { AuthUser } from '../auth/interfaces/authuser.interface.js';
 import { Role } from '../generated/prisma/enums.js';
 
 @Controller('locations-request')
@@ -12,8 +14,11 @@ export class LocationsRequestController {
 
   @Roles(Role.user, Role.manager)
   @Post()
-  createLocationRequest(@Body({ schema: createLocationsRequestSchema }) createLocationsRequestDto: CreateLocationsRequestDto) {
-    return this.locationsRequestService.create(createLocationsRequestDto);
+  createLocationRequest(
+    @Body({ schema: createLocationsRequestSchema }) createLocationsRequestDto: CreateLocationsRequestDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.locationsRequestService.create(createLocationsRequestDto, user);
   }
 
   @Roles(Role.user, Role.manager)
@@ -28,15 +33,19 @@ export class LocationsRequestController {
     return this.locationsRequestService.findOne(id);
   }
 
-  @Roles(Role.manager)
+  @Roles(Role.user, Role.manager)
   @Patch(':id')
-  updateLocationRequest(@Param('id') id: string, @Body({ schema: updateLocationsRequestSchema }) updateLocationsRequestDto: UpdateLocationsRequestDto) {
-    return this.locationsRequestService.update(id, updateLocationsRequestDto);
+  updateLocationRequest(
+    @Param('id') id: string,
+    @Body({ schema: updateLocationsRequestSchema }) updateLocationsRequestDto: UpdateLocationsRequestDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.locationsRequestService.update(id, updateLocationsRequestDto, user);
   }
 
-  @Roles(Role.manager)
+  @Roles(Role.user, Role.manager)
   @Delete(':id')
-  removeLocationRequest(@Param('id') id: string) {
-    return this.locationsRequestService.remove(id);
+  removeLocationRequest(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.locationsRequestService.remove(id, user);
   }
 }

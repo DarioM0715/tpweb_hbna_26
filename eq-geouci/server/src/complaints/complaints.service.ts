@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { buildPagination, toPaginatedResult } from '../common/helpers/pagination.helpers.js';
 import { buildOrderBy } from '../common/helpers/pagination.helpers.js';
+import {
+  assertOwner,
+  type CurrentUser,
+} from '../common/helpers/ownership.helpers.js';
 import type { CreateComplaintDto } from './dto/create-complaint.dto.js';
 import type { UpdateComplaintDto } from './dto/update-complaint.dto.js';
 
@@ -10,8 +14,10 @@ import type { UpdateComplaintDto } from './dto/update-complaint.dto.js';
 export class ComplaintsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: CreateComplaintDto) {
-    return this.prisma.complaint.create({ data });
+  create(data: CreateComplaintDto, user: CurrentUser) {
+    return this.prisma.complaint.create({
+      data: { ...data, userId: user.id },
+    });
   }
 
   async findAll(query: PaginationQueryDto) {
@@ -44,14 +50,24 @@ export class ComplaintsService {
     return complaint;
   }
 
-  async update(id: string, data: UpdateComplaintDto) {
-    await this.findOne(id);
+  async update(id: string, data: UpdateComplaintDto, user: CurrentUser) {
+    const complaint = await this.findOne(id);
+    assertOwner(
+      complaint.userId,
+      user,
+      'Solo el autor o un administrador puede editar esta denuncia',
+    );
 
     return this.prisma.complaint.update({ where: { id }, data });
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
+  async remove(id: string, user: CurrentUser) {
+    const complaint = await this.findOne(id);
+    assertOwner(
+      complaint.userId,
+      user,
+      'Solo el autor o un administrador puede eliminar esta denuncia',
+    );
 
     return this.prisma.complaint.delete({ where: { id } });
   }

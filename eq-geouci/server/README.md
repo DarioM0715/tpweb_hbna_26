@@ -31,11 +31,15 @@ Los roles son los del enum `Role` de Prisma: `user` y `manager`. Todos los endpo
 | --- | --- | --- | --- |
 | `categories`, `maps`, `locations` | `GET` | — | `POST`, `PATCH`, `DELETE` |
 | `events`, `comments`, `reactions` | `GET` | `POST`, `PATCH`, `DELETE` | — |
-| `complaints` | — | `POST` | `GET`, `PATCH`, `DELETE` |
-| `locations-request` | — | `POST`, `GET` | `PATCH`, `DELETE` |
+| `complaints` | — | `POST`, `PATCH`, `DELETE` | `GET` |
+| `locations-request` | — | `POST`, `GET`, `PATCH`, `DELETE` | — |
 | `users` | — | — | Todo el CRUD |
 
 Un `manager` puede crear usuarios (incluido otro `manager`) con `POST /users` y asignarles contraseña y rol.
+
+Los recursos asociados a un usuario (`events`, `comments`, `reactions`, `complaints` y `locations-request`) toman automáticamente el id del usuario autenticado al crearse: no envíes `organizerId`, `userId` ni `applicantId` en el body. Después de crearlos, solo su creador o un `manager` pueden editarlos o eliminarlos; cualquier otro usuario autenticado recibe `403`.
+
+Un `manager` puede reasignar `organizerId` al actualizar un evento. En `locations-request`, un `user` siempre crea la solicitud en estado `pending` y solo puede editar su contenido o cancelarla; aceptarla, asignarle un gestor o vincular una ubicación queda reservado a un `manager`.
 
 ## Paginación
 

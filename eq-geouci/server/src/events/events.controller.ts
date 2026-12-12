@@ -5,6 +5,8 @@ import { updateEventSchema, type UpdateEventDto } from './dto/update-event.dto.j
 import { paginationQuerySchema, type PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { Public } from '../auth/decorators/public.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import type { AuthUser } from '../auth/interfaces/authuser.interface.js';
 import { Role } from '../generated/prisma/enums.js';
 
 @Controller('events')
@@ -13,8 +15,11 @@ export class EventsController {
 
   @Roles(Role.user, Role.manager)
   @Post()
-  createEvent(@Body({ schema: createEventSchema }) createEventDto: CreateEventDto) {
-    return this.eventsService.create(createEventDto);
+  createEvent(
+    @Body({ schema: createEventSchema }) createEventDto: CreateEventDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.eventsService.create(createEventDto, user);
   }
 
   @Public()
@@ -31,13 +36,17 @@ export class EventsController {
 
   @Roles(Role.user, Role.manager)
   @Patch(':id')
-  updateEvent(@Param('id') id: string, @Body({ schema: updateEventSchema }) updateEventDto: UpdateEventDto) {
-    return this.eventsService.update(id, updateEventDto);
+  updateEvent(
+    @Param('id') id: string,
+    @Body({ schema: updateEventSchema }) updateEventDto: UpdateEventDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.eventsService.update(id, updateEventDto, user);
   }
 
   @Roles(Role.user, Role.manager)
   @Delete(':id')
-  removeEvent(@Param('id') id: string) {
-    return this.eventsService.remove(id);
+  removeEvent(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.eventsService.remove(id, user);
   }
 }
