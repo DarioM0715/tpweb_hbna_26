@@ -4,13 +4,38 @@ API REST del proyecto, construida con **NestJS 12 + TypeScript (ESM)**, **Prisma
 
 ## Estado del backend
 
-- Modelos del schema de Prisma: `User`, `Category`, `Map`, `Location`, `LocationRequest`, `Event`, `Comment`, `Reaction` y `Complaint`.
+- Modelos del schema de Prisma: `User`, `Session` (sesiones JWT), `Category`, `Map`, `Location`, `LocationRequest`, `Event`, `Comment`, `Reaction` y `Complaint`.
 - CRUD REST completo para los 9 modelos: `users`, `categories`, `maps`, `locations`, `locations-request`, `events`, `comments`, `reactions` y `complaints`.
 - Cada recurso expone `POST /recurso`, `GET /recurso`, `GET /recurso/:id`, `PATCH /recurso/:id` y `DELETE /recurso/:id`. Los IDs son UUID. Los listados (`GET /recurso`) son paginados; ver [Paginación](#paginación).
 - Cada módulo sigue la misma estructura: controlador, servicio con `PrismaService`, esquemas Zod de creación/actualización con sus tipos inferidos, entidad y pruebas unitarias.
 - La validación de las peticiones usa `StandardSchemaValidationPipe` de forma global con `@Body({ schema })` en los controladores; Swagger genera los esquemas a partir de Zod (`src/swagger.ts` documenta los `Date` como `date-time`).
 - `PrismaService` está registrado como proveedor global (`src/prisma`) y usa `@prisma/adapter-pg`. Las migraciones están en `prisma/migrations`.
-- Pendiente: autenticación/autorización y pruebas e2e de los endpoints.
+- Autenticación propia con correo y contraseña (hasheada con scrypt) y sesiones JWT revocables; autorización por roles `user` y `manager`. Ver [Autenticación y autorización](#autenticación-y-autorización).
+
+## Autenticación y autorización
+
+El registro y el login los gestiona la propia API; no se usa LDAP. Las contraseñas se guardan hasheadas con **scrypt** (nunca en texto plano).
+
+| Método | Ruta | Acceso | Descripción |
+| --- | --- | --- | --- |
+| `POST` | `/auth/register` | Público | Crea una cuenta con `{ name, email, lapel, password }` y devuelve un token. El rol inicial siempre es `user`. |
+| `POST` | `/auth/login` | Público | Autentica con `{ email, password }` y devuelve `{ accessToken, tokenType, expiresIn, user }`. |
+| `GET` | `/auth/me` | Autenticado | Devuelve el perfil del usuario del token. |
+| `POST` | `/auth/logout` | Autenticado | Revoca la sesión del token usado. |
+
+Cada login crea una sesión en la tabla `sessions`; el JWT incluye `sub` y `jti` y el guard global comprueba que la sesión siga vigente. Envía el token como `Authorization: Bearer <token>`.
+
+Los roles son los del enum `Role` de Prisma: `user` y `manager`. Todos los endpoints requieren token salvo los marcados como públicos:
+
+| Recurso | Público | `user` y `manager` | Solo `manager` |
+| --- | --- | --- | --- |
+| `categories`, `maps`, `locations` | `GET` | — | `POST`, `PATCH`, `DELETE` |
+| `events`, `comments`, `reactions` | `GET` | `POST`, `PATCH`, `DELETE` | — |
+| `complaints` | — | `POST` | `GET`, `PATCH`, `DELETE` |
+| `locations-request` | — | `POST`, `GET` | `PATCH`, `DELETE` |
+| `users` | — | — | Todo el CRUD |
+
+Un `manager` puede crear usuarios (incluido otro `manager`) con `POST /users` y asignarles contraseña y rol.
 
 ## Paginación
 
@@ -54,6 +79,15 @@ Todos los `GET /recurso` aceptan estos parámetros de query, validados con `pagi
 
    Opcionalmente, añade las credenciales de Observe (`OBSERVE_APP_KEY` y `OBSERVE_APP_SECRET`). También puedes generarlas con `npx @nestjs/observe link`.
 
+   Para la autenticación configura `JWT_SECRET` (obligatorio y de al menos 32 caracteres). Opcionalmente puedes ajustar `JWT_EXPIRES_IN` (por defecto `8h`), `JWT_ISSUER` y `JWT_AUDIENCE`:
+
+   ```env
+   JWT_SECRET="un-secreto-de-al-menos-32-caracteres"
+   JWT_EXPIRES_IN="8h"
+   JWT_ISSUER="geouci"
+   JWT_AUDIENCE="geouci-web"
+   ```
+
 3. Generar el cliente de Prisma y aplicar las migraciones:
 
    ```bash
@@ -81,4 +115,21 @@ npm test               # pruebas unitarias (Vitest)
 npm run test:e2e       # pruebas e2e (requieren la base de datos configurada)
 npm run test:cov       # cobertura
 npm run lint           # lint con oxlint
+npm run create:manager # crea o promueve un administrador (rol manager)
 ```
+
+#### Crear un administrador
+
+El registro público (`POST /auth/register`) siempre crea usuarios con rol `user`. Para crear el primer gestor usa:
+
+```bash
+npm run create:manager
+```
+
+El comando pide el correo y la contraseña de forma interactiva. También puedes pasar los datos como argumentos:
+
+```bash
+npm run create:manager -- --email admin@uci.cu --password "secreto-123" --name "Admin UCI" --lapel "ADMIN-01"
+```
+
+Si el correo ya existe, el usuario se promueve a `manager` y se actualiza su contraseña. Requiere `DATABASE_URL` configurada y compila el proyecto antes de crear el usuario.

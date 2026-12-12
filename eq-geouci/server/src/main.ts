@@ -13,8 +13,12 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('Geouci API')
-    .setDescription('Swager para la api de Geouci')
+    .setDescription(
+      'API de Geouci. Para probar rutas protegidas: ejecuta POST /auth/login (o POST /auth/register), copia el accessToken y pulsa Authorize.',
+    )
     .setVersion('1.0')
+    .addBearerAuth()
+    .addSecurityRequirements('bearer')
     .build();
   const documentFactory = () =>
     SwaggerModule.createDocument(app, config, swaggerDocumentOptions);
