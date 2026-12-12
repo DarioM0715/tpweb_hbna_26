@@ -9,7 +9,6 @@ export const createEventSchema = z.object({
   outstanding: z.boolean().describe('Indicates if the event is outstanding'),
   mapId: z.string().trim().min(1).describe('The id of the map where the event takes place'),
   categoryId: z.string().trim().min(1).describe('The id of the category of the event'),
-  organizerId: z.string().trim().min(1).describe('The id of the user organizing the event'),
 });
 
 export type CreateEventDto = z.infer<typeof createEventSchema>;

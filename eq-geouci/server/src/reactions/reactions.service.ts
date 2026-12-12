@@ -3,18 +3,24 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import type { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { buildPagination, toPaginatedResult } from '../common/helpers/pagination.helpers.js';
 import { buildOrderBy } from '../common/helpers/pagination.helpers.js';
+import {
+  assertOwner,
+  type CurrentUser,
+} from '../common/helpers/ownership.helpers.js';
 import type { CreateReactionDto } from './dto/create-reaction.dto.js';
+import type { UpdateReactionDto } from './dto/update-reaction.dto.js';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-import type { UpdateReactionDto } from './dto/update-reaction.dto.js';
 
 @Injectable()
 export class ReactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: CreateReactionDto) {
-    return this.prisma.reaction.create({ data });
+  create(data: CreateReactionDto, user: CurrentUser) {
+    return this.prisma.reaction.create({
+      data: { ...data, userId: user.id },
+    });
   }
 
   async findAll(query: PaginationQueryDto) {
@@ -56,14 +62,24 @@ export class ReactionsService {
     return reaction;
   }
 
-  async update(id: string, data: UpdateReactionDto) {
-    await this.findOne(id);
+  async update(id: string, data: UpdateReactionDto, user: CurrentUser) {
+    const reaction = await this.findOne(id);
+    assertOwner(
+      reaction.userId,
+      user,
+      'Solo el autor o un administrador puede editar esta reacción',
+    );
 
     return this.prisma.reaction.update({ where: { id }, data });
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
+  async remove(id: string, user: CurrentUser) {
+    const reaction = await this.findOne(id);
+    assertOwner(
+      reaction.userId,
+      user,
+      'Solo el autor o un administrador puede eliminar esta reacción',
+    );
 
     return this.prisma.reaction.delete({ where: { id } });
   }

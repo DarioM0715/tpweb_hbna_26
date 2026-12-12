@@ -3,7 +3,10 @@ import { UsersService } from './users.service.js';
 import { createUserSchema, type CreateUserDto } from './dto/create-user.dto.js';
 import { updateUserSchema, type UpdateUserDto } from './dto/update-user.dto.js';
 import { paginationQuerySchema, type PaginationQueryDto } from '../common/dto/pagination.dto.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { Role } from '../generated/prisma/enums.js';
 
+@Roles(Role.manager)
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}

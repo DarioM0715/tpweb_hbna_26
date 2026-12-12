@@ -31,6 +31,7 @@ model User {
   name                        String
   email                       String      @unique
   lapel                       String      @unique
+  password                    String?
   role                        Role        @default(user)
   is_resident                Boolean     @default(false)
   suspended                   Boolean     @default(false)
@@ -41,10 +42,24 @@ model User {
   comments                    Comment[]
   reactions                   Reaction[]
   complaints                  Complaint[]
+  sessions                    Session[]
   location_requests_applicant LocationRequest[] @relation("UserApplicantRequests")
   location_requests_manager   LocationRequest[] @relation("UserManagerRequests")
 
   @@map("users")
+}
+
+model Session {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
 }
 
 model Category {
