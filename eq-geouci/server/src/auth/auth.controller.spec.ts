@@ -43,7 +43,7 @@ describe('AuthController', () => {
   });
 
   it('delega el login al servicio', async () => {
-    const dto = { email: 'pepe@uci.cu', password: 'secreto-123' };
+    const dto = { identifier: 'pepe@uci.cu', password: 'secreto-123' };
     const result = { accessToken: 'token', tokenType: 'Bearer' };
     authService.login.mockResolvedValue(result);
 
@@ -73,6 +73,7 @@ describe('AuthController', () => {
       lapel: 'UCI-24001',
       role: 'user',
       is_resident: false,
+      faculty: 'Tecnologías Interactivas',
       sessionId: 'session-1',
     };
 

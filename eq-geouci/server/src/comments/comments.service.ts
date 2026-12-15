@@ -58,7 +58,10 @@ export class CommentsService {
       'Solo el autor o un administrador puede editar este comentario',
     );
 
-    return this.prisma.comment.update({ where: { id }, data });
+    return this.prisma.comment.update({
+      where: { id },
+      data: { ...data, edited_at: new Date() },
+    });
   }
 
   async remove(id: string, user: CurrentUser) {

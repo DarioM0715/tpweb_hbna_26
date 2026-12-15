@@ -6,6 +6,7 @@ import type { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { buildPagination, toPaginatedResult } from '../common/helpers/pagination.helpers.js';
 import { buildOrderBy } from '../common/helpers/pagination.helpers.js';
 import { hashPassword } from '../auth/password.js';
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -16,7 +17,20 @@ export class UsersService {
         ...data,
         password: data.password ? await hashPassword(data.password) : undefined,
       },
-      omit: {password: true},
+      omit: { password: true },
+    });
+  }
+
+  /** Datos mínimos visibles para toda la comunidad (sin correo ni estado). */
+  findDirectory() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        faculty: true,
+      },
+      orderBy: { name: 'asc' },
     });
   }
 
@@ -45,7 +59,7 @@ export class UsersService {
         skip,
         take,
         orderBy,
-        omit: {password: true},
+        omit: { password: true },
       }),
     ]);
 
@@ -55,7 +69,7 @@ export class UsersService {
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
-      omit: {password: true},
+      omit: { password: true },
     });
 
     if (!user) {
@@ -74,7 +88,7 @@ export class UsersService {
         ...data,
         password: data.password ? await hashPassword(data.password) : undefined,
       },
-      omit: {password: true},
+      omit: { password: true },
     });
   }
 

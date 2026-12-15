@@ -7,6 +7,7 @@ export interface AuthenticatedUser {
   lapel: string;
   role: Role;
   is_resident: boolean;
+  faculty: string;
 }
 
 export interface AuthUser extends AuthenticatedUser {

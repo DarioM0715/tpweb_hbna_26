@@ -1,3 +1,8 @@
+-- Autenticación: contraseña hasheada y sesiones JWT revocables.
+
+-- AlterTable
+ALTER TABLE "users" ADD COLUMN "password" TEXT;
+
 -- CreateTable
 CREATE TABLE "sessions" (
     "id" UUID NOT NULL,

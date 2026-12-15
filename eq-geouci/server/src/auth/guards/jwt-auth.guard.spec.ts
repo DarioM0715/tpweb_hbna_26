@@ -50,6 +50,7 @@ describe('JwtAuthGuard', () => {
       lapel: 'UCI-24001',
       role: 'user' as const,
       is_resident: false,
+      faculty: 'Tecnologías Interactivas',
     };
     jwtService.verifyAsync.mockResolvedValue({
       sub: user.id,

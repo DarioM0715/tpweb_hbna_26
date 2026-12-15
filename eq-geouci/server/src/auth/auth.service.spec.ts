@@ -39,6 +39,7 @@ describe('AuthService', () => {
     is_resident: false,
     suspended: false,
     reason_suspension: null,
+    faculty: 'Tecnologías Interactivas',
   };
 
   const registerDto = {
@@ -52,7 +53,6 @@ describe('AuthService', () => {
     vi.clearAllMocks();
     prisma.user.findFirst.mockResolvedValue(null);
     prisma.user.create.mockResolvedValue(storedUser);
-    prisma.user.findUnique.mockResolvedValue(null);
     prisma.session.create.mockResolvedValue({});
     prisma.session.updateMany.mockResolvedValue({ count: 1 });
 
@@ -123,16 +123,16 @@ describe('AuthService', () => {
   });
 
   it('rechaza credenciales inválidas sin abrir sesión', async () => {
-    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.login({ email: 'pepe@uci.cu', password: 'wrong' }),
+      service.login({ identifier: 'pepe@uci.cu', password: 'wrong' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(prisma.session.create).not.toHaveBeenCalled();
   });
 
   it('rechaza a un usuario suspendido', async () => {
-    prisma.user.findUnique.mockResolvedValue({
+    prisma.user.findFirst.mockResolvedValue({
       ...storedUser,
       password: await hashPassword('secreto-123'),
       suspended: true,
@@ -140,22 +140,32 @@ describe('AuthService', () => {
     });
 
     await expect(
-      service.login({ email: 'pepe@uci.cu', password: 'secreto-123' }),
+      service.login({ identifier: 'pepe@uci.cu', password: 'secreto-123' }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.session.create).not.toHaveBeenCalled();
   });
 
-  it('abre sesión con correo y contraseña correctos', async () => {
-    prisma.user.findUnique.mockResolvedValue({
+  it('abre sesión con correo o nombre de usuario y contraseña correctos', async () => {
+    prisma.user.findFirst.mockResolvedValue({
       ...storedUser,
       password: await hashPassword('secreto-123'),
     });
 
     const result = await service.login({
-      email: 'pepe@uci.cu',
+      identifier: 'UCI-24001',
       password: 'secreto-123',
     });
 
+    expect(prisma.user.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { email: 'uci-24001' },
+            { lapel: { equals: 'UCI-24001', mode: 'insensitive' } },
+          ],
+        },
+      }),
+    );
     expect(result.user.email).toBe(storedUser.email);
     expect(prisma.session.create).toHaveBeenCalled();
   });
@@ -186,6 +196,7 @@ describe('AuthService', () => {
       lapel: storedUser.lapel,
       role: storedUser.role,
       is_resident: storedUser.is_resident,
+      faculty: storedUser.faculty,
     });
   });
 

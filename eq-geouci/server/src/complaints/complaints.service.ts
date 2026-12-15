@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { buildPagination, toPaginatedResult } from '../common/helpers/pagination.helpers.js';
@@ -14,7 +18,20 @@ import type { UpdateComplaintDto } from './dto/update-complaint.dto.js';
 export class ComplaintsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: CreateComplaintDto, user: CurrentUser) {
+  async create(data: CreateComplaintDto, user: CurrentUser) {
+    const event = await this.prisma.event.findUnique({
+      where: { id: data.eventId },
+      select: { organizerId: true },
+    });
+
+    if (!event) {
+      throw new NotFoundException(`Evento con id ${data.eventId} no encontrado`);
+    }
+
+    if (event.organizerId === user.id) {
+      throw new BadRequestException('No puede denunciar sus propios eventos.');
+    }
+
     return this.prisma.complaint.create({
       data: { ...data, userId: user.id },
     });

@@ -1,20 +1,21 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Crea (o promueve) un usuario administrador con rol `manager`.
  *
  * Uso:
- *   npm run create:manager
- *   npm run create:manager -- --email admin@uci.cu --password "secreto-123"
- *   npm run create:manager -- --email admin@uci.cu --password "secreto-123" \
+ *   bun run create:manager
+ *   bun run create:manager -- --email admin@uci.cu --password "secreto-123"
+ *   bun run create:manager -- --email admin@uci.cu --password "secreto-123" \
  *     --name "Admin UCI" --lapel "ADMIN-01"
  *
  * Si faltan datos, el comando los pide de forma interactiva.
  */
+import 'dotenv/config';
 import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../dist/generated/prisma/client.js';
-import { hashPassword } from '../dist/auth/password.js';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import { hashPassword } from '../src/auth/password.js';
 
 const HELP = `
 Crea o promueve un usuario administrador (rol "manager").
@@ -27,12 +28,20 @@ Opciones:
   -h, --help             Muestra esta ayuda.
 
 Ejemplos:
-  npm run create:manager
-  npm run create:manager -- --email admin@uci.cu --password "secreto-123"
+  bun run create:manager
+  bun run create:manager -- --email admin@uci.cu --password "secreto-123"
 `;
 
-function parseArgs(argv) {
-  const flags = {};
+type Flags = {
+  email?: string;
+  password?: string;
+  name?: string;
+  lapel?: string;
+  help?: boolean;
+};
+
+function parseArgs(argv: string[]): Flags {
+  const flags: Flags = {};
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -53,22 +62,18 @@ function parseArgs(argv) {
       throw new Error(`Falta el valor de --${rawKey}`);
     }
 
-    flags[rawKey] = value;
+    if (rawKey === 'email' || rawKey === 'password' || rawKey === 'name' || rawKey === 'lapel') {
+      flags[rawKey] = value;
+    } else {
+      throw new Error(`Opción no reconocida: --${rawKey}`);
+    }
   }
 
   return flags;
 }
 
-function isValidEmail(value) {
+function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-function loadEnv() {
-  try {
-    process.loadEnvFile();
-  } catch {
-    // No hay .env: se usan las variables de entorno del proceso.
-  }
 }
 
 async function main() {
@@ -78,8 +83,6 @@ async function main() {
     console.log(HELP.trim());
     return;
   }
-
-  loadEnv();
 
   if (!process.env.DATABASE_URL) {
     throw new Error(
@@ -143,7 +146,7 @@ async function main() {
     });
 
     console.log('\nAdministrador listo:');
-    console.log(`  id:    ${user.id}`);
+    console.log(`  id:     ${user.id}`);
     console.log(`  nombre: ${user.name}`);
     console.log(`  correo: ${user.email}`);
     console.log(`  solapa: ${user.lapel}`);

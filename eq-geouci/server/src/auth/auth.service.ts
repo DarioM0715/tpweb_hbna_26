@@ -17,6 +17,7 @@ const userSelect = {
   is_resident: true,
   suspended: true,
   reason_suspension: true,
+  faculty: true,
 } as const;
 
 export interface LoginResponse {
@@ -60,9 +61,15 @@ export class AuthService {
     return this.issueSession(user);
   }
 
-  async login({ email, password }: LoginDto): Promise<LoginResponse> {
-    const user = await this.prisma.user.findUnique({
-      where: { email },
+  async login({ identifier, password }: LoginDto): Promise<LoginResponse> {
+    const normalized = identifier.trim();
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: normalized.toLowerCase() },
+          { lapel: { equals: normalized, mode: 'insensitive' } },
+        ],
+      },
       select: { ...userSelect, password: true },
     });
 
@@ -109,7 +116,7 @@ export class AuthService {
     return toAuthenticatedUser(session.user);
   }
 
-  private async issueSession(user: Pick<  AuthenticatedUser,  'id' | 'name' | 'email' | 'lapel' | 'role' | 'is_resident'>): Promise<LoginResponse> {
+  private async issueSession(user: Pick<  AuthenticatedUser,  'id' | 'name' | 'email' | 'lapel' | 'role' | 'is_resident' | 'faculty'>): Promise<LoginResponse> {
     const sessionId = randomUUID();
     const payload: SessionPayload = {
       sub: user.id,
@@ -142,7 +149,7 @@ export class AuthService {
   }
 }
 
-function toAuthenticatedUser(user: { id: string; name: string; email: string; lapel: string; role: AuthenticatedUser['role']; is_resident: boolean;
+function toAuthenticatedUser(user: { id: string; name: string; email: string; lapel: string; role: AuthenticatedUser['role']; is_resident: boolean; faculty: string;
   }): AuthenticatedUser {
     return {
       id: user.id,
@@ -151,5 +158,6 @@ function toAuthenticatedUser(user: { id: string; name: string; email: string; la
       lapel: user.lapel,
       role: user.role,
       is_resident: user.is_resident,
+      faculty: user.faculty,
     };
 }
